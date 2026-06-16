@@ -1,0 +1,24 @@
+# Ignore large model checkpoints and artifacts
+01_saved_models/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# SQLite DB
+inference_system/predictions.db
+
+# VSCode
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Sensitive and Large files
+.env
+.venv/
+.pytest_cache/
+trained-model-cyberbullying-2-c27cc5b762-updated.ipynb
+trained_models/saved-models-kaggle-singlemodel-updated-unzipped/

@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyberbullying Detection Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Login Overlay -->
+    <div class="modal active" id="loginModal">
+        <div class="modal-content" style="max-width: 420px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-user-shield"></i> Secure Login</h2>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 12px; color: var(--text-secondary);">Sign in to access role-based dashboard controls.</p>
+                <input type="text" id="loginUsername" placeholder="Username" style="margin-bottom: 10px;">
+                <input type="password" id="loginPassword" placeholder="Password" style="margin-bottom: 10px;">
+                <button class="btn btn-primary" id="loginBtn" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                <p id="loginError" style="display:none; margin-top: 10px; color: #e74c3c; font-size: 0.9rem;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Decorative Background Layer -->
+    <div class="bg-decoration" style="background-image: url('/static/3.png');"></div>
+    
+    <div class="container">
+        <!-- Hero Section with Header and Images -->
+        <header class="header hero-section">
+            <div class="hero-content">
+                <div class="hero-image hero-image-left">
+                    <img src="/static/1.png" alt="Cyberbullying Detection Illustration">
+                </div>
+                <div class="hero-text">
+                    <h1 class="title kannada-title">
+                        <span class="title-main">ಮೊದಲ ಹೆಜ್ಜೆ</span>
+                        <span class="title-english">Modala Hejje</span>
+                    </h1>
+                    <p class="hero-subtitle">
+                        <span class="subtitle-heart"><i class="fas fa-heart"></i></span>
+                        <span class="subtitle-text">It saves the little heart from hurt</span>
+                        <span class="subtitle-heart"><i class="fas fa-heart"></i></span>
+                    </p>
+                    <div class="hero-chips">
+                        <span class="hero-chip"><i class="fas fa-bell"></i> Real-time alerts</span>
+                        <span class="hero-chip"><i class="fas fa-shield-heart"></i> Safe student space</span>
+                        <span class="hero-chip"><i class="fas fa-language"></i> Kannada–English support</span>
+                    </div>
+                    <div class="hero-chips" style="margin-top: 6px;">
+                        <span class="hero-chip" id="roleBadge"><i class="fas fa-user-lock"></i> Role: Not logged in</span>
+                        <button class="btn btn-secondary" id="logoutBtn" style="display:none; padding: 4px 10px;">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </div>
+                </div>
+                <div class="hero-image hero-image-right">
+                    <img src="/static/2.png" alt="Analytics Dashboard Illustration">
+                </div>
+            </div>
+        </header>
+
+        <!-- Controls Bar -->
+        <div class="controls-bar">
+            <div class="control-group">
+                <button class="btn btn-upload" id="uploadBtn">
+                    <i class="fas fa-folder-open"></i> Upload Chat File
+                </button>
+                <input type="file" id="fileInput" accept=".txt,.csv,.json" style="display: none;">
+            </div>
+
+            <div class="control-group">
+                <div class="date-picker">
+                    <i class="fas fa-calendar"></i>
+                    <input type="date" id="startDate" placeholder="Start date">
+                </div>
+                <span class="date-separator">→</span>
+                <div class="date-picker">
+                    <i class="fas fa-calendar"></i>
+                    <input type="date" id="endDate" placeholder="End date">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="select-wrapper">
+                    <i class="fas fa-tag"></i>
+                    <select id="classFilter">
+                        <option value="all">All</option>
+                        <option value="801st">801st</option>
+                        <option value="802nd">802nd</option>
+                    </select>
+                </div>
+
+                <div class="select-wrapper">
+                    <select id="severityFilter">
+                        <option value="all">Severity</option>
+                        <option value="critical">Critical</option>
+                        <option value="warning">Warning</option>
+                        <option value="neutral">Neutral</option>
+                    </select>
+                </div>
+
+                <div class="select-wrapper">
+                    <select id="confidenceFilter">
+                        <option value="all">Confidence Score</option>
+                        <option value="high">High (>90%)</option>
+                        <option value="medium">Medium (70-90%)</option>
+                        <option value="low">Low (<70%)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <button class="btn btn-primary" id="applyBtn">Apply</button>
+                <button class="btn btn-secondary" id="exportBtn">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button class="btn btn-icon" id="deleteBtn">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="alerts">Current Alerts</button>
+            <button class="tab" data-tab="history">View History ▼</button>
+            <button class="tab" data-tab="actions">📋 Action History</button>
+            <button class="tab" data-tab="alert-history">🔔 Alert History</button>
+            <button class="tab" data-tab="critical" data-count="0">🚨 Critical Alerts</button>
+        </div>
+        
+        <!-- Critical Alerts Panel (shown when critical tab is active) -->
+        <div class="critical-panel" id="criticalPanel" style="display: none;">
+            <div class="critical-header">
+                <div class="critical-title">
+                    <h3><i class="fas fa-exclamation-triangle"></i> 🚨 100% Confidence Critical Messages</h3>
+                    <p class="critical-subtitle">Messages requiring immediate teacher attention: death threats, body shaming, mental health abuse</p>
+                </div>
+                <div class="critical-stats">
+                    <div class="critical-counter">
+                        <span class="counter-label">Critical Alerts Today:</span>
+                        <span class="counter-value" id="criticalCountToday">0</span>
+                    </div>
+                    <div class="critical-badge">
+                        <i class="fas fa-bell"></i> ⚠ Immediate Attention Required
+                    </div>
+                </div>
+            </div>
+            <div class="critical-table-container">
+                <table class="messages-table critical-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Message</th>
+                            <th>Category</th>
+                            <th>Confidence</th>
+                            <th>Slang Detected</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="criticalMessagesBody">
+                        <!-- Critical messages will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="critical-footer">
+                <span id="criticalCount">0 critical alerts</span>
+                <button class="btn btn-primary" id="refreshCriticalBtn">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+            </div>
+        </div>
+        
+        <!-- History Panel (hidden by default, shown when history tab is active) -->
+        <div class="history-panel" id="historyPanel" style="display: none;">
+            <div class="history-header">
+                <h3><i class="fas fa-history"></i> Archived Messages</h3>
+                <p class="history-subtitle">These messages are hidden from the main view but still included in charts and analytics.</p>
+                <div class="history-actions">
+                    <button class="btn btn-success" id="restoreAllBtn">
+                        <i class="fas fa-undo"></i> Restore All to Chat
+                    </button>
+                    <button class="btn btn-secondary" id="closeHistoryBtn">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
+            <div class="history-table-container">
+                <table class="messages-table history-table">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAllHistory"></th>
+                            <th>Date</th>
+                            <th>Message</th>
+                            <th>Severity</th>
+                            <th>Confidence</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyMessagesBody">
+                        <!-- Hidden messages will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="history-footer">
+                <span id="historyCount">0 archived messages</span>
+                <button class="btn btn-primary" id="restoreSelectedBtn" disabled>
+                    <i class="fas fa-undo"></i> Restore Selected
+                </button>
+            </div>
+        </div>
+
+        <!-- Action History Panel -->
+        <div class="history-panel" id="actionsPanel" style="display: none;">
+            <div class="history-header">
+                <h3><i class="fas fa-clipboard-list"></i> Action History</h3>
+                <p class="history-subtitle">Track all teacher/admin interventions in real time.</p>
+                <div class="history-actions">
+                    <button class="btn btn-secondary" id="exportActionsBtn">
+                        <i class="fas fa-download"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+            <div class="controls-bar" style="margin-top: 10px;">
+                <div class="control-group">
+                    <input type="text" id="actionStudentFilter" placeholder="Filter by student">
+                </div>
+                <div class="control-group">
+                    <select id="actionTypeFilter">
+                        <option value="all">All Actions</option>
+                        <option value="warning">Warning</option>
+                        <option value="email">Email</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="block">Block</option>
+                        <option value="counselor">Counselor</option>
+                        <option value="escalate">Escalate</option>
+                    </select>
+                    <select id="actionStatusFilter">
+                        <option value="all">All Status</option>
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                    <select id="actionSeverityFilter">
+                        <option value="all">All Severity</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="neutral">Neutral</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <input type="date" id="actionStartDate">
+                    <input type="date" id="actionEndDate">
+                </div>
+                <div class="control-group">
+                    <input type="text" id="actionSearchInput" placeholder="Search actions...">
+                </div>
+            </div>
+            <div class="history-table-container">
+                <table class="messages-table history-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Message</th>
+                            <th>Action</th>
+                            <th>Performed By</th>
+                            <th>Timestamp</th>
+                            <th>Status</th>
+                            <th>Severity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="actionsHistoryBody">
+                        <!-- Actions will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="history-footer">
+                <span id="actionHistoryCount">0 actions</span>
+            </div>
+        </div>
+
+        <!-- Counselor Assignments Panel -->
+        <div class="history-panel" id="counselorPanel" style="display: none;">
+            <div class="history-header">
+                <h3><i class="fas fa-briefcase"></i> Assigned Cases</h3>
+                <p class="history-subtitle">Cases assigned to you, with recent student history.</p>
+            </div>
+            <div class="history-table-container">
+                <table class="messages-table history-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Status</th>
+                            <th>Notes</th>
+                            <th>Assigned At</th>
+                            <th>Recent History</th>
+                        </tr>
+                    </thead>
+                    <tbody id="counselorAssignmentsBody">
+                        <!-- Counselor assignments will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Alert History Panel -->
+        <div class="history-panel" id="alertHistoryPanel" style="display: none;">
+            <div class="history-header">
+                <h3><i class="fas fa-bell"></i> Alert History</h3>
+                <p class="history-subtitle">Track alerts with status updates (acknowledged / resolved).</p>
+                <div class="history-actions">
+                    <button class="btn btn-secondary" id="exportAlertsBtn">
+                        <i class="fas fa-download"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+            <div class="controls-bar" style="margin-top: 10px;">
+                <div class="control-group">
+                    <select id="alertStatusFilter">
+                        <option value="all">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Acknowledged">Acknowledged</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                    <select id="alertSeverityFilter">
+                        <option value="all">All Severity</option>
+                        <option value="critical">Critical</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="neutral">Neutral</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <input type="date" id="alertStartDate">
+                    <input type="date" id="alertEndDate">
+                </div>
+                <div class="control-group">
+                    <input type="text" id="alertSearchInput" placeholder="Search alerts...">
+                </div>
+            </div>
+            <div class="history-table-container">
+                <table class="messages-table history-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Student</th>
+                            <th>Message</th>
+                            <th>Severity</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Timestamp</th>
+                            <th>Updated By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertHistoryBody">
+                        <!-- Alert history rows -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="history-footer">
+                <span id="alertHistoryCount">0 alerts</span>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="chart-card">
+                <h3 class="chart-title">Severity Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+                <div class="chart-legend">
+                    <span class="legend-item">
+                        <span class="legend-color legend-cyber"></span>
+                        Cyberbullying: <span id="cbPercent">0%</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color legend-neutral"></span>
+                        Neutral: <span id="neutralPercent">0%</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="chart-card chart-wide">
+                <h3 class="chart-title">Daily Alerts Trend <span class="chart-subtitle" id="dateRange">(Jan 1 - Apr 24, 2026)</span></h3>
+                <div class="chart-container">
+                    <canvas id="dailyTrendChart"></canvas>
+                </div>
+                <div class="week-navigation">
+                    <button class="nav-btn" id="prevWeek"><</button>
+                    <span>Week View</span>
+                    <button class="nav-btn" id="nextWeek">></button>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3 class="chart-title">Monthly Trend</h3>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Messages Table -->
+            <div class="messages-section">
+                <div class="section-header">
+                    <h2>Group Chat Messages</h2>
+                    <div class="search-bar">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Search messages...">
+                    </div>
+                    <span class="message-count" id="messageCount">0 of 0 messages</span>
+                    <button class="btn btn-filter" id="filterBtn">Filter</button>
+                    <button class="btn btn-warning" id="archiveAllBtn" title="Archive all messages (can be restored)">
+                        <i class="fas fa-archive"></i> Archive All
+                    </button>
+                    <button class="btn btn-danger" id="deleteAllBtn" title="Permanently delete all messages (irreversible)">
+                        <i class="fas fa-trash"></i> Delete All
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table class="messages-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Student ID</th>
+                                <th>Message</th>
+                                <th>Platform</th>
+                                <th>Severity</th>
+                                <th class="sortable" data-sort="score">Score ▼</th>
+                                <th class="sortable" data-sort="confidence">Confidence ▼</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="messagesBody">
+                            <!-- Messages will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button class="btn btn-page" id="prevPage" disabled>Previous</button>
+                    <span id="pageInfo">Page 1 of 1</span>
+                    <button class="btn btn-page" id="nextPage">Next</button>
+                </div>
+            </div>
+
+            <!-- Side Panel -->
+            <div class="side-panel">
+                <!-- Intervention Suggestions -->
+                <div class="panel-card">
+                    <h3 class="panel-title">
+                        <span class="title-indicator"></span>
+                        Intervention Suggestions
+                    </h3>
+                    <div class="panel-content">
+                        <p class="suggestion-label">Suggested Action:</p>
+                        <div class="suggestion-item" id="suggestedActionItem">
+                            <i class="fas fa-chart-bar" id="actionIcon"></i>
+                            <span id="suggestedAction">Standard monitoring</span>
+                        </div>
+                        <div class="suggestion-status" id="urgencyStatus">
+                            <span class="status-dot green" id="urgencyDot"></span>
+                            <i class="fas fa-check-square" style="color: #2ecc71;" id="urgencyIcon"></i>
+                            <span id="urgencyText">No urgent action needed</span>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">Total Messages:</span>
+                                <span class="stat-value" id="totalMessages">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Threats:</span>
+                                <span class="stat-value red" id="threatCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Harassment:</span>
+                                <span class="stat-value" id="harassmentCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Insults:</span>
+                                <span class="stat-value red" id="insultCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Neutral:</span>
+                                <span class="stat-value blue" id="neutralCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Risk Level:</span>
+                                <span class="stat-value risk-low" id="riskLevel">LOW</span>
+                            </div>
+                        </div>
+                        
+                        <div class="intervention-confidence" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+                            <span class="stat-label">Intervention Confidence:</span>
+                            <div class="confidence-bar" style="background: var(--bg-tertiary); height: 8px; border-radius: 4px; margin-top: 4px;">
+                                <div id="interventionConfidenceBar" style="background: var(--primary-color); height: 100%; border-radius: 4px; width: 0%; transition: width 0.3s;"></div>
+                            </div>
+                            <span class="stat-value" id="interventionConfidence" style="font-size: 12px;">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audit & Compliance Log -->
+                <div class="panel-card">
+                    <h3 class="panel-title">Audit & Compliance Log</h3>
+                    <div class="panel-content">
+                        <div class="audit-log" id="auditLog">
+                            <!-- Audit entries will be populated here -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card" id="adminUsersPanel" style="display: none;">
+                    <h3 class="panel-title">User Management (Admin)</h3>
+                    <div class="panel-content">
+                        <div style="display:flex; gap:8px; margin-bottom:8px;">
+                            <input type="text" id="newUsername" placeholder="Username">
+                            <select id="newUserRole">
+                                <option value="teacher">Teacher</option>
+                                <option value="counselor">Counselor</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <input type="password" id="newUserPassword" placeholder="Password" style="margin-bottom:8px;">
+                        <button class="btn btn-primary" id="createUserBtn" style="width:100%; margin-bottom:10px;">
+                            <i class="fas fa-user-plus"></i> Create User
+                        </button>
+                        <div id="usersList" style="max-height:180px; overflow:auto; font-size:0.9rem;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analyze Modal (Single Message) -->
+        <!-- Analyze Modal -->
+        <div class="modal" id="analyzeModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Analyze Message</h2>
+                    <button class="close-btn" id="closeModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="privacy-notice">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Privacy Protected: Personal information is automatically removed before analysis.</span>
+                    </div>
+                    <textarea id="messageInput" placeholder="Enter message to analyze..."></textarea>
+                    <div class="modal-controls">
+                        <select id="platformSelect">
+                            <option value="Whatsapp">WhatsApp</option>
+                            <option value="Telegram">Telegram</option>
+                            <option value="Discord">Discord</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <select id="modelSelect">
+                            <option value="ensemble">Ensemble (All Models)</option>
+                            <option value="roberta_base">RoBERTa Base (Best Accuracy)</option>
+                            <option value="deberta_v3_base">DeBERTa V3 Base</option>
+                            <option value="xlm_roberta">XLM-RoBERTa (Multilingual)</option>
+                            <option value="logistic_regression">Logistic Regression (Baseline)</option>
+                            <option value="svm">SVM (Baseline)</option>
+                            <option value="random_forest">Random Forest (Baseline)</option>
+                        </select>
+                        <input type="text" id="studentIdInput" placeholder="Student ID (name or phone)">
+                    </div>
+                    <button type="button" class="btn btn-primary btn-analyze" id="analyzeBtn">
+                        <i class="fas fa-search"></i> Analyze
+                    </button>
+                </div>
+                <div class="modal-result" id="resultSection" style="display: none;">
+                    <h3>Analysis Result</h3>
+                    <div class="result-content" id="resultContent"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Explain Modal -->
+        <div class="modal" id="explainModal">
+            <div class="modal-content explain-modal-content">
+                <div class="modal-header">
+                    <h2><i class="fas fa-brain"></i> 🧠 AI Explanation</h2>
+                    <button class="close-btn" id="closeExplainModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="explain-message-preview">
+                        <label>Message:</label>
+                        <div class="message-text" id="explainMessageText"></div>
+                    </div>
+                    <div class="explain-evidence">
+                        <h4><i class="fas fa-search"></i> Detection Evidence</h4>
+                        <div class="evidence-grid">
+                            <div class="evidence-item">
+                                <span class="evidence-label">Prediction:</span>
+                                <span class="evidence-value" id="evidencePrediction">-</span>
+                            </div>
+                            <div class="evidence-item">
+                                <span class="evidence-label">Confidence:</span>
+                                <span class="evidence-value" id="evidenceConfidence">-</span>
+                            </div>
+                            <div class="evidence-item">
+                                <span class="evidence-label">Category:</span>
+                                <span class="evidence-value" id="evidenceCategory">-</span>
+                            </div>
+                            <div class="evidence-item">
+                                <span class="evidence-label">Slang Detected:</span>
+                                <span class="evidence-value" id="evidenceSlang">None</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="explain-content">
+                        <h4><i class="fas fa-comment-dots"></i> AI Explanation</h4>
+                        <div class="explanation-text" id="explanationText">
+                            <div class="loading-explanation" id="loadingExplanation">
+                                <i class="fas fa-spinner fa-spin"></i> Generating explanation...
+                            </div>
+                        </div>
+                    </div>
+                    <div class="explain-actions">
+                        <button class="btn btn-secondary" id="explainEnglishBtn" onclick="getAIExplanation('en')">
+                            <i class="fas fa-language"></i> Explain in English
+                        </button>
+                        <button class="btn btn-secondary" id="explainKannadaBtn" onclick="getAIExplanation('kn')">
+                            <i class="fas fa-language"></i> Explain in Kannada
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: Upload File Modal -->
+        <div class="modal" id="uploadModal">
+            <div class="modal-content upload-modal-content">
+                <div class="modal-header">
+                    <div class="step-indicator">
+                        <span class="step active">1</span>
+                        <span class="step-line"></span>
+                        <span class="step">2</span>
+                        <span class="step-line"></span>
+                        <span class="step">3</span>
+                        <span class="step-line"></span>
+                        <span class="step">4</span>
+                    </div>
+                    <h2><i class="fas fa-cloud-upload-alt"></i> Upload Chat File</h2>
+                    <button class="close-btn" id="closeUploadModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-content">
+                            <i class="fas fa-file-upload"></i>
+                            <p>Drag & drop your file here</p>
+                            <span>or</span>
+                            <button class="btn btn-secondary" id="browseFileBtn">Browse Files</button>
+                            <input type="file" id="uploadFileInput" accept=".csv,.txt" style="display: none;">
+                        </div>
+                        <div class="file-selected" id="fileSelected" style="display: none;">
+                            <i class="fas fa-file-alt"></i>
+                            <span id="selectedFileName">filename.csv</span>
+                            <button class="btn-remove-file" id="removeFileBtn"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div class="file-requirements">
+                        <h4><i class="fas fa-info-circle"></i> File Requirements</h4>
+                        <ul>
+                            <li><i class="fas fa-check"></i> CSV (.csv) or Text (.txt) files only</li>
+                            <li><i class="fas fa-check"></i> UTF-8 encoding</li>
+                            <li><i class="fas fa-check"></i> Max file size: 10MB</li>
+                            <li><i class="fas fa-check"></i> Max 1000 rows</li>
+                            <li><i class="fas fa-check"></i> CSV: must contain a message/text column</li>
+                            <li><i class="fas fa-check"></i> CSV: student ID and timestamp columns are optional</li>
+                            <li><i class="fas fa-check"></i> TXT: one message per line</li>
+                        </ul>
+                    </div>
+                    <div class="file-error" id="fileError" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span id="fileErrorText"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelUploadBtn">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="nextToModelBtn" disabled>
+                        Next: Select Model <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Model Selection Modal -->
+        <div class="modal" id="modelModal">
+            <div class="modal-content model-modal-content">
+                <div class="modal-header">
+                    <div class="step-indicator">
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step active">2</span>
+                        <span class="step-line"></span>
+                        <span class="step">3</span>
+                        <span class="step-line"></span>
+                        <span class="step">4</span>
+                    </div>
+                    <h2><i class="fas fa-cogs"></i> Configure Analysis</h2>
+                    <button class="close-btn" id="closeModelModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="file-info-bar">
+                        <div class="file-info">
+                            <i class="fas fa-file-alt"></i>
+                            <span id="modelFileInfo">filename.csv (150 messages)</span>
+                        </div>
+                        <button class="btn-remove-file" id="changeFileBtn" title="Change file">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="config-section">
+                        <div class="config-row">
+                            <div class="config-item">
+                                <label><i class="fas fa-brain"></i> ML Model</label>
+                                <select id="modelSelect">
+                                    <optgroup label="Transformer Models">
+                                        <option value="roberta_base">RoBERTa-Base (Best Accuracy)</option>
+                                        <option value="deberta_v3_base">DeBERTa-v3-Base</option>
+                                        <option value="xlm_roberta">XLM-RoBERTa (Multilingual)</option>
+                                    </optgroup>
+                                    <optgroup label="Baseline Models">
+                                        <option value="logistic_regression">Logistic Regression (Baseline)</option>
+                                        <option value="svm">SVM (Baseline)</option>
+                                        <option value="random_forest">Random Forest (Baseline)</option>
+                                    </optgroup>
+                                    <optgroup label="Ensemble">
+                                        <option value="ensemble">Ensemble (All Transformers)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="config-item" id="columnSelectWrapper">
+                                <label><i class="fas fa-columns"></i> Text Column</label>
+                                <select id="columnSelect">
+                                    <option value="">Select column...</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="config-row">
+                            <div class="config-item" id="studentIdSelectWrapper">
+                                <label><i class="fas fa-id-card"></i> Student ID Column</label>
+                                <select id="studentIdSelect">
+                                    <option value="">None (use Unknown User)</option>
+                                </select>
+                            </div>
+                            <div class="config-item" id="timestampSelectWrapper">
+                                <label><i class="fas fa-clock"></i> Timestamp Column</label>
+                                <select id="timestampSelect">
+                                    <option value="">None</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="preview-section">
+                        <h4><i class="fas fa-eye"></i> Preview (First 5 messages)</h4>
+                        <div class="preview-table-container">
+                            <table class="preview-table" id="previewTable">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Message</th>
+                                        <th>Student ID</th>
+                                        <th>Timestamp</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="previewTableBody">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="backToUploadBtn">
+                        <i class="fas fa-arrow-left"></i> Back
+                    </button>
+                    <button type="button" class="btn btn-primary" id="startAnalysisBtn">
+                        <i class="fas fa-play"></i> Analyze Messages
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Processing Modal -->
+        <div class="modal" id="processingModal">
+            <div class="modal-content processing-modal-content">
+                <div class="modal-header">
+                    <div class="step-indicator">
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step active">3</span>
+                        <span class="step-line"></span>
+                        <span class="step">4</span>
+                    </div>
+                    <h2><i class="fas fa-cog fa-spin"></i> Processing</h2>
+                </div>
+                <div class="modal-body processing-body">
+                    <div class="processing-animation">
+                        <div class="spinner-container">
+                            <div class="spinner"></div>
+                            <div class="spinner-inner"></div>
+                        </div>
+                    </div>
+                    <div class="processing-text">
+                        <h3 id="processingTitle">Analyzing messages with ML model…</h3>
+                        <p id="processingSubtext">Messages are being classified for cyberbullying detection</p>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <span class="progress-text" id="progressText">0%</span>
+                    </div>
+                    <div class="processing-stats">
+                        <span id="processedCount">0</span> of <span id="totalCount">0</span> messages processed
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Results Modal -->
+        <div class="modal" id="resultsModal">
+            <div class="modal-content results-modal-content">
+                <div class="modal-header">
+                    <div class="step-indicator">
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step completed"><i class="fas fa-check"></i></span>
+                        <span class="step-line completed"></span>
+                        <span class="step active">4</span>
+                    </div>
+                    <h2><i class="fas fa-chart-pie"></i> Analysis Results</h2>
+                    <button class="close-btn" id="closeResultsModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="results-status success">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Analysis Complete</span>
+                    </div>
+                    
+                    <div class="results-summary-cards">
+                        <div class="summary-card">
+                            <div class="summary-icon total"><i class="fas fa-comments"></i></div>
+                            <div class="summary-content">
+                                <span class="summary-value" id="resultTotalMessages">0</span>
+                                <span class="summary-label">Total Messages</span>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-icon danger"><i class="fas fa-exclamation-triangle"></i></div>
+                            <div class="summary-content">
+                                <span class="summary-value" id="resultCyberbullying">0</span>
+                                <span class="summary-label">Cyberbullying</span>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-icon success"><i class="fas fa-shield-alt"></i></div>
+                            <div class="summary-content">
+                                <span class="summary-value" id="resultSafe">0</span>
+                                <span class="summary-label">Safe Messages</span>
+                            </div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-icon time"><i class="fas fa-clock"></i></div>
+                            <div class="summary-content">
+                                <span class="summary-value" id="resultProcessingTime">0</span>
+                                <span class="summary-label">Processing Time (ms)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="results-breakdown">
+                        <div class="breakdown-section">
+                            <h4><i class="fas fa-tags"></i> Cyberbullying by Category</h4>
+                            <div class="category-bars">
+                                <div class="category-item">
+                                    <span class="category-label">Threat</span>
+                                    <div class="category-bar-container">
+                                        <div class="category-bar threat" id="threatBar" style="width: 0%"></div>
+                                    </div>
+                                    <span class="category-value" id="resultThreat">0</span>
+                                </div>
+                                <div class="category-item">
+                                    <span class="category-label">Harassment</span>
+                                    <div class="category-bar-container">
+                                        <div class="category-bar harassment" id="harassmentBar" style="width: 0%"></div>
+                                    </div>
+                                    <span class="category-value" id="resultHarassment">0</span>
+                                </div>
+                                <div class="category-item">
+                                    <span class="category-label">Hate</span>
+                                    <div class="category-bar-container">
+                                        <div class="category-bar hate" id="hateBar" style="width: 0%"></div>
+                                    </div>
+                                    <span class="category-value" id="resultHate">0</span>
+                                </div>
+                                <div class="category-item">
+                                    <span class="category-label">Abuse</span>
+                                    <div class="category-bar-container">
+                                        <div class="category-bar abuse" id="abuseBar" style="width: 0%"></div>
+                                    </div>
+                                    <span class="category-value" id="resultAbuse">0</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="breakdown-section">
+                            <h4><i class="fas fa-signal"></i> Severity Distribution</h4>
+                            <div class="severity-chart">
+                                <div class="severity-bar-group">
+                                    <div class="severity-bar-wrapper">
+                                        <div class="severity-bar critical" id="criticalBar" style="height: 0%"></div>
+                                        <span class="severity-value" id="resultCritical">0</span>
+                                    </div>
+                                    <span class="severity-label">Critical</span>
+                                </div>
+                                <div class="severity-bar-group">
+                                    <div class="severity-bar-wrapper">
+                                        <div class="severity-bar high" id="highBar" style="height: 0%"></div>
+                                        <span class="severity-value" id="resultHigh">0</span>
+                                    </div>
+                                    <span class="severity-label">High</span>
+                                </div>
+                                <div class="severity-bar-group">
+                                    <div class="severity-bar-wrapper">
+                                        <div class="severity-bar medium" id="mediumBar" style="height: 0%"></div>
+                                        <span class="severity-value" id="resultMedium">0</span>
+                                    </div>
+                                    <span class="severity-label">Medium</span>
+                                </div>
+                                <div class="severity-bar-group">
+                                    <div class="severity-bar-wrapper">
+                                        <div class="severity-bar low" id="lowBar" style="height: 0%"></div>
+                                        <span class="severity-value" id="resultLow">0</span>
+                                    </div>
+                                    <span class="severity-label">Low</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="closeResultsBtn">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-load-results" id="loadResultsBtn">
+                        <i class="fas fa-chart-line"></i> Load Results to Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Archive Confirmation Modal -->
+        <div class="modal" id="deleteConfirmModal">
+            <div class="modal-content" style="max-width: 450px;">
+                <div class="modal-header" style="background: linear-gradient(135deg, #e53935, #c62828);">
+                    <h2><i class="fas fa-trash"></i> Delete Messages Permanently</h2>
+                    <button class="close-btn" id="closeDeleteModal">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 24px; text-align: center;">
+                    <div style="font-size: 48px; color: #e53935; margin-bottom: 16px;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <h3 style="margin-bottom: 12px; color: var(--text-primary);">Permanently Delete All Messages?</h3>
+                    <p style="color: var(--text-secondary); margin-bottom: 8px;">
+                        This action <strong>will permanently delete</strong> all messages and cannot be undone.
+                    </p>
+                    <p style="color: #e53935; font-weight: 700;">
+                        <i class="fas fa-exclamation-circle"></i> This is irreversible.
+                    </p>
+                    <p style="color: var(--text-secondary); font-style: italic; font-size: 0.9rem; margin-top: 8px;">
+                        Consider exporting or backing up data before proceeding. Charts and analytics will be reset accordingly.
+                    </p>
+                    <div style="background: var(--bg-tertiary); padding: 12px; border-radius: 8px; margin-top: 16px;">
+                        <span style="color: var(--text-secondary);">Messages to archive:</span>
+                        <span style="font-size: 24px; font-weight: 700; color: #f39c12; display: block;" id="deleteCount">0</span>
+                    </div>
+                </div>
+                <div class="modal-footer" style="justify-content: center; gap: 12px;">
+                    <button class="btn btn-secondary" id="cancelDeleteBtn" style="min-width: 120px;">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button class="btn btn-danger" id="confirmDeleteBtn" style="min-width: 160px; background: #e53935; color: white;">
+                        <i class="fas fa-trash"></i> Delete All Permanently
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Action Button -->
+        <button class="fab" id="fabBtn" title="Analyze New Message">
+            <i class="fas fa-plus"></i>
+        </button>
+
+        <!-- Status Indicator -->
+        <div class="status-indicator" id="statusIndicator">
+            <span class="status-dot" id="apiStatus"></span>
+            <span id="apiStatusText">Connecting...</span>
+        </div>
+
+        <!-- Realtime Critical Alert Modal -->
+        <div class="modal" id="realtimeAlertModal">
+            <div class="modal-content" style="max-width: 520px; border: 2px solid #e74c3c;">
+                <div class="modal-header" style="background: linear-gradient(135deg, #e74c3c, #c0392b); color: #fff;">
+                    <h2><i class="fas fa-bell"></i> Critical Alert</h2>
+                    <button class="close-btn" id="closeRealtimeAlertModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Student:</strong> <span id="rtAlertStudent">-</span></p>
+                    <p><strong>Message:</strong> <span id="rtAlertMessage">-</span></p>
+                    <p><strong>Confidence:</strong> <span id="rtAlertConfidence">-</span></p>
+                    <p><strong>Category:</strong> <span id="rtAlertCategory">-</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ensure all buttons behave as non-submit and guard against accidental navigation
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                document.querySelectorAll('button').forEach(b => { if (!b.type) b.type = 'button'; });
+                // Prevent any form submission if a <form> is ever introduced
+                window.addEventListener('submit', (e) => { e.preventDefault(); });
+                // Prevent placeholder anchors from navigating
+                document.querySelectorAll('a[href="#"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+            } catch (err) {
+                console.error('Startup guards failed:', err);
+            }
+        });
+    </script>
+    <script src="/static/app.js?v=20260418"></script>
+</body>
+</html>
+<!-- python -m uvicorn api:app --host 0.0.0.0 --port 8001 --app-dir .\inference_system
+ python .\inference_system\api.py 
+ -->>
